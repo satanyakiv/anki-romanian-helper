@@ -8,3 +8,7 @@ backups/*.apkg
 # Тимчасові
 *.tmp
 *.log
+
+# Python
+__pycache__/
+*.pyc

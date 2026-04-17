@@ -26,6 +26,27 @@ WebFetch обробляє сторінку малою моделлю, яка г�
 - Якщо слово українською → спершу підбери румунський еквівалент (web-пошук або dexonline search).
 - Якщо неоднозначно — спитай користувача, яке саме значення (напр. "замок" як building vs. lock).
 
+### 1.5 GATE: прогін тестів парсера (обов'язково)
+
+**Перед ПЕРШИМ викликом `dex_lookup.py` у сесії** запусти:
+
+```bash
+./scripts/run_tests.sh
+```
+
+Якщо exit code ≠ 0 — **зупинись**. Діагностика:
+
+1. Прочитай який тест упав (`test_*` — назва в output).
+2. Порівняй `tests/fixtures/*.html` з поточним DEX:
+   ```bash
+   ./tests/fixtures/refresh.sh <слово-з-фікстури>
+   ```
+3. Якщо DEX змінив розмітку → оновити `scripts/dex_lookup.py`, освіжити фікстури, **додати новий тест** на знайдений edge-case.
+4. Перезапустити `run_tests.sh`, поки всі passed.
+5. Тільки тоді продовжити додавання слова.
+
+**Перед викликом `add_notes.sh`** запусти `run_tests.sh` ще раз — страховка, що нічого не дрейфувало між кроками.
+
 ### 2. Парсинг dexonline через скрипт
 
 Працюй з кореня проєкту `/Users/taxistsamael/claude-projects/limba-româna`.
@@ -103,7 +124,8 @@ diff /tmp/dex1.json /tmp/dex2.json  # має бути порожньо
 ### 8. Додавання в Anki
 
 ```bash
-# 8a. Бекап (обов'язково!)
+# 8a. Gate-перевірка ще раз + бекап
+./scripts/run_tests.sh   # має бути OK; інакше — стоп
 ./scripts/backup.sh "before-<короткий-опис>"
 
 # 8b. Зберегти JSON із картками
@@ -156,6 +178,20 @@ git commit -m "Add: <слово1>, <слово2>, …"
 ```bash
 # AnkiConnect живий?
 curl -s -X POST http://127.0.0.1:8765 -d '{"action":"version","version":6}'
-# Парсер працює?
+# Парсер працює (unit-тести + regression)?
+./scripts/run_tests.sh
+# Парсер + live DEX?
+./scripts/run_tests.sh --live
+# Ручний sanity-чек:
 python3 scripts/dex_lookup.py timp
 ```
+
+## Якщо нове слово дає дивний результат
+
+Якщо `dex_lookup.py` повернув щось нетипове (порожній plural, неправильний рід, helterskelter наголос), додай його в тест-пайплайн ПЕРЕД тим, як міксати його в колоду:
+
+1. `./tests/fixtures/refresh.sh <слово>` — скачати HTML.
+2. Додати слово в `tests/fixtures/_words.txt`.
+3. Додати golden-запис у `tests/fixtures/expected.json`.
+4. Запустити `./scripts/run_tests.sh` — якщо падає, значить треба фіксити парсер.
+5. Після fixes — цикл: write test → run → fix → run → pass.

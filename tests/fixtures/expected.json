@@ -1,0 +1,107 @@
+{
+  "_comment": "Golden answers для regression-тестів. word → очікувані поля Lookup. null означає: це поле не перевіряється для цього слова (або свідомо None).",
+
+  "foarfecă": {
+    "fixture": "foarfeca.html",
+    "pos": "substantiv",
+    "gender": "f",
+    "article": "o",
+    "stressed_singular": "fo<u>a</u>rfecă",
+    "stressed_plural": "fo<u>a</u>rfeci",
+    "candidate_front_0": "o fo<u>a</u>rfecă (două fo<u>a</u>rfeci)"
+  },
+  "manichiură": {
+    "fixture": "manichiura.html",
+    "pos": "substantiv",
+    "gender": "f",
+    "article": "o",
+    "stressed_singular": "manichi<u>u</u>ră",
+    "stressed_plural": "manichi<u>u</u>ri",
+    "candidate_front_0": "o manichi<u>u</u>ră (două manichi<u>u</u>ri)"
+  },
+  "caniculă": {
+    "fixture": "canicula.html",
+    "pos": "substantiv",
+    "gender": "f",
+    "article": "o",
+    "stressed_singular": "can<u>i</u>culă",
+    "stressed_plural": "can<u>i</u>cule",
+    "candidate_front_0": "o can<u>i</u>culă (două can<u>i</u>cule)"
+  },
+  "rochie": {
+    "fixture": "rochie.html",
+    "pos": "substantiv",
+    "gender": "f",
+    "article": "o",
+    "stressed_singular": "r<u>o</u>chie",
+    "stressed_plural": "r<u>o</u>chii",
+    "candidate_front_0": "o r<u>o</u>chie (două r<u>o</u>chii)"
+  },
+  "buzunar": {
+    "fixture": "buzunar.html",
+    "pos": "substantiv",
+    "gender": "n",
+    "article": "un",
+    "stressed_singular": "buzun<u>a</u>r",
+    "stressed_plural": "buzun<u>a</u>re",
+    "candidate_front_0": "un buzun<u>a</u>r (două buzun<u>a</u>re)"
+  },
+  "fotoliu": {
+    "fixture": "fotoliu.html",
+    "pos": "substantiv",
+    "gender": "n",
+    "article": "un",
+    "stressed_singular": "fot<u>o</u>liu",
+    "stressed_plural": "fot<u>o</u>lii",
+    "candidate_front_0": "un fot<u>o</u>liu (două fot<u>o</u>lii)"
+  },
+  "zbor": {
+    "fixture": "zbor.html",
+    "pos": "substantiv",
+    "gender": "n",
+    "article": "un",
+    "stressed_singular": "zb<u>o</u>r",
+    "stressed_plural": "zb<u>o</u>ruri",
+    "candidate_front_0": "un zb<u>o</u>r (două zb<u>o</u>ruri)"
+  },
+  "timp": {
+    "fixture": "timp.html",
+    "pos": "substantiv",
+    "gender": "n",
+    "article": "un",
+    "stressed_singular": "t<u>i</u>mp",
+    "stressed_plural": "t<u>i</u>mpuri",
+    "candidate_front_0": "un t<u>i</u>mp (două t<u>i</u>mpuri)"
+  },
+
+  "alerga": {
+    "fixture": "alerga.html",
+    "pos": "verb",
+    "gender": null,
+    "article": null,
+    "stressed_singular": "alerg<u>a</u>",
+    "stressed_plural": null,
+    "candidate_front_0": "a alerg<u>a</u>"
+  },
+
+  "puternic": {
+    "fixture": "puternic.html",
+    "pos": "adjectiv",
+    "gender": null,
+    "article": null,
+    "stressed_singular": "put<u>e</u>rnic",
+    "stressed_plural": null,
+    "candidate_front_0": "put<u>e</u>rnic"
+  },
+
+  "zzzxxxqqq": {
+    "fixture": "notfound.html",
+    "pos": null,
+    "gender": null,
+    "article": null,
+    "stressed_singular": null,
+    "stressed_plural": null,
+    "candidate_front_0": null,
+    "expect_error_contains": "no results on dexonline"
+  }
+}

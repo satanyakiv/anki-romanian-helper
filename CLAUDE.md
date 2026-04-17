@@ -65,12 +65,33 @@
 ├── backups/                            # .apkg бекапи (ігноруються git)
 ├── scripts/
 │   ├── backup.sh                       # бекап колоди
-│   └── add_notes.sh                    # додавання нотаток
+│   ├── add_notes.sh                    # додавання нотаток
+│   ├── dex_lookup.py                   # парсер dexonline.ro
+│   └── run_tests.sh                    # прогон тестів парсера (gate)
+├── tests/
+│   ├── fixtures/
+│   │   ├── _words.txt                  # список тестових слів
+│   │   ├── refresh.sh                  # скачати HTML з dexonline
+│   │   ├── expected.json               # golden answers
+│   │   └── *.html                      # HTML-фікстури
+│   ├── test_dex_lookup.py              # офлайн unit + regression
+│   └── test_live_dexonline.py          # live-тест (перевірка розмітки DEX)
 └── .claude/
     └── skills/
         └── romanian-anki/
             └── SKILL.md                # інструкції для Claude
 ```
+
+## Тестовий пайплайн парсера
+
+Перед КОЖНИМ додаванням слів (і перед `add_notes.sh`) запускай:
+
+```bash
+./scripts/run_tests.sh            # офлайн (<1 сек)
+./scripts/run_tests.sh --live     # + live DEX (~кілька сек)
+```
+
+Якщо падає — НЕ додавай слова, спершу полагодь парсер і допиши тест на case, що зламався.
 
 ## Команди для перевірки
 

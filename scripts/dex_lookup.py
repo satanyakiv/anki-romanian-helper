@@ -144,23 +144,44 @@ def pick_plural_from_headword(html: str, word: str, tokens: list[str]) -> Option
         html,
     )
     word_low = word.lower()
-    # Шукаємо <b>...</b> ... <i>...</i> в будь-якому варіанті
+    # Шукаємо <b>HEADWORD</b> (possibly with intermediate tags/text)
+    # <i>PLURAL</i>. Обмежуємо <b> саме тегом <b>, не <button>.
+    # Між </b> і <i> може бути дрібний shtuff (section markers), до ~40 симв.
     pattern = re.compile(
-        r'<b[^>]*>([^<]+?)</b>\s*[,.]?\s*<i[^>]*>([^<]+?)</i>',
+        r'<b(?=[\s>])[^>]*>(.+?)</b>'           # headword
+        r'(?:[^<]{0,40}(?:<(?!i[\s>])[^>]+>[^<]{0,40}){0,2})?'  # optional stuff, no outer <i>
+        r'\s*<i(?=[\s>])[^>]*>(.+?)</i>',       # plural
         re.S,
     )
+
+    def strip_tags(s: str) -> str:
+        return re.sub(r'<[^>]+>', '', s).strip().rstrip(',.').strip()
+
+    # Валідний токен-слово: суто літери (+ опц. діакритики), ≥3 симв.
+    word_only = re.compile(r'^[a-zăîâșț]{3,}$')
+
     for m in pattern.finditer(marked):
-        headword = m.group(1).strip().rstrip(',.')
-        plural = m.group(2).strip().rstrip(',.')
-        head_plain = headword.replace(ACCENT_MARK, '').strip().lower()
-        plural_plain = plural.replace(ACCENT_MARK, '').strip().lower()
+        headword = strip_tags(m.group(1))
+        plural = strip_tags(m.group(2))
+        # Цифри в кінці — залишки <sup>1</sup> (омонімні індекси): ігноруємо.
+        head_plain = re.sub(r'\d+\s*$', '',
+                            headword.replace(ACCENT_MARK, '')).strip().lower()
+        plural_plain = re.sub(r'\d+\s*$', '',
+                              plural.replace(ACCENT_MARK, '')).strip().lower()
+        # Відсікаємо шум: headword і plural мають бути суцільними словами.
+        if not word_only.match(head_plain):
+            continue
+        if not word_only.match(plural_plain):
+            continue
+        # Множина має починатися з тієї ж літери, що й однина, —
+        # це відсікає випадкові збіги типу "sau"/"manucure" після buzunar/manichiură.
+        if plural_plain[0] != word_low[0]:
+            continue
         if head_plain == word_low and plural_plain:
-            # Знайдемо відповідний токен у списку наголошених
             for tok in tokens:
                 if re.sub(r'<[^>]+>', '', tok) == plural_plain:
                     return tok
-            # Якщо не знайшли з наголосом — можливо, мн. без наголосу (скрипт
-            # витягує тільки з наголосом). Повернемо як є без <u>.
+            # Якщо не знайшли з наголосом — поверни plain як є.
             return plural_plain
     return None
 
@@ -201,23 +222,37 @@ def build_fronts(l: Lookup) -> list[str]:
     return fronts
 
 
-def lookup(word: str) -> Lookup:
-    url = DEX_URL.format(word=urllib.parse.quote(word))
-    try:
-        html = fetch(url)
-    except Exception as e:  # noqa: BLE001
-        return Lookup(word=word, pos=None, gender=None, article=None,
-                      plural_numeral=None, stressed_singular=None,
-                      stressed_plural=None, candidate_fronts=[],
-                      all_stressed_forms=[], url=url, error=str(e))
+NOT_FOUND_MARKERS = (
+    "Nu există definiții pentru",
+    "Pagina nu a fost găsită",
+    "cuvântul nu a fost găsit",
+)
+
+
+def _empty_lookup(word: str, url: str, error: Optional[str]) -> Lookup:
+    return Lookup(
+        word=word, pos=None, gender=None, article=None,
+        plural_numeral=None, stressed_singular=None,
+        stressed_plural=None, candidate_fronts=[],
+        all_stressed_forms=[], url=url, error=error,
+    )
+
+
+def parse_html(html: str, word: str, url: str = "") -> Lookup:
+    """Чистий парсинг — без мережі, придатний для тестів."""
+    if not html or len(html) < 100:
+        return _empty_lookup(word, url, "empty or too-short HTML")
+    for marker in NOT_FOUND_MARKERS:
+        if marker in html:
+            return _empty_lookup(word, url, f"not found: {marker!r}")
 
     pos, gender = detect_pos(html)
     # Корінь для пошуку форм — перші ~4 літери без діакритик у нижньому
     root = re.sub(r'[^a-zăâîșț]', '', word.lower())[:4]
     tokens = extract_stressed_tokens(html, root)
     singular, plural = pick_forms(html, tokens, word)
-    # Для дієслів / прикметників / прислівників множина з головки — це не "plural noun",
-    # а флексії. У фронт-шаблон воно не входить → обнуляємо.
+    # Для дієслів / прислівників / і т.п. множина з головки — це не "plural noun",
+    # а форми інфлексії. У front-шаблон воно не входить.
     if pos in {"verb", "adverb", "interjecție", "prepoziție", "conjuncție", "pronume"}:
         plural = None
 
@@ -234,7 +269,21 @@ def lookup(word: str) -> Lookup:
         url=url,
     )
     l.candidate_fronts = build_fronts(l)
+
+    # Не знайдено: DEX відповідає на всі URL, але без статей у ньому немає
+    # жодного <span class="tonic-accent">. Використовуємо це як маркер "not found".
+    if not tokens and pos is None:
+        l.error = "no results on dexonline (no tonic-accent spans found)"
     return l
+
+
+def lookup(word: str) -> Lookup:
+    url = DEX_URL.format(word=urllib.parse.quote(word))
+    try:
+        html = fetch(url)
+    except Exception as e:  # noqa: BLE001
+        return _empty_lookup(word, url, str(e))
+    return parse_html(html, word, url=url)
 
 
 def main() -> int:
