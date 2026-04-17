@@ -1,6 +1,6 @@
 ---
 name: romanian-anki
-description: Use whenever the user sends Romanian or Ukrainian words to add to the Anki deck "Limba românǎ". Triggers on any message that looks like a single word/phrase, a list of words, a screenshot with foreign text, or explicit requests like "додай", "внеси в колоду", "додай в anki". Handles full pipeline — dexonline lookup, double-check, table preview, user approval, backup, AnkiConnect call, history logging, git commit.
+description: Use whenever the user sends Romanian or Ukrainian words to add to the Anki deck "Limba românǎ". Triggers on any message that looks like a single word/phrase, a list of words, a screenshot with foreign text, or explicit requests like "додай", "внеси в колоду", "додай в anki". Handles full pipeline — dexonline lookup (via scripts/dex_lookup.py, NOT WebFetch), double-check, table preview, user approval, backup, AnkiConnect call, history logging, git commit.
 ---
 
 # Romanian → Anki word-adder
@@ -15,78 +15,98 @@ description: Use whenever the user sends Romanian or Ukrainian words to add to t
 
 НЕ активуйся, якщо користувач явно питає щось інше (інфраструктура, баги, редагування коду).
 
+## Критичне правило: НЕ використовуй WebFetch для dexonline
+
+WebFetch обробляє сторінку малою моделлю, яка губить `<span class="tonic-accent">` і може дати невірний наголос. **Завжди** використовуй `scripts/dex_lookup.py` — він парсить HTML напряму й точно витягає наголос, форми, частину мови, рід.
+
 ## Пайплайн — суворо по кроках
 
 ### 1. Зрозуміти вхід
 - Визнач мову кожного слова (рум / укр).
-- Якщо слово українською → спершу підбери румунський еквівалент (через dexonline пошук або web-пошук).
+- Якщо слово українською → спершу підбери румунський еквівалент (web-пошук або dexonline search).
 - Якщо неоднозначно — спитай користувача, яке саме значення (напр. "замок" як building vs. lock).
 
-### 2. Первинний lookup на dexonline
-Для **кожного** слова зроби `WebFetch` на `https://dexonline.ro/definitie/{слово}` і витягни:
-- Частина мови (noun/verb/adj/adv/…)
-- Для іменника: рід (m/f/n), артикль (un/o), форма однини, форма множини, числівник (doi/două)
-- Для дієслова: форма інфінітива (з "a")
-- Для прикметника: форми роду (m/f), якщо релевантно
-- **Наголос** (dexonline підкреслює наголошений склад — бери саме ту голосну)
+### 2. Парсинг dexonline через скрипт
+
+Працюй з кореня проєкту `/Users/taxistsamael/claude-projects/limba-româna`.
+
+```bash
+python3 scripts/dex_lookup.py <слово1> <слово2> ...
+```
+
+Вихід — JSON-масив з полями для кожного слова:
+- `pos` — частина мови (`substantiv`, `verb`, `adjectiv`, …)
+- `gender` — для іменників: `m`/`f`/`n`
+- `article` — `un`/`o` (автоматично з роду)
+- `plural_numeral` — `doi`/`două`
+- `stressed_singular`, `stressed_plural` — форми з `<u>…</u>` наголосом
+- `candidate_fronts` — готові кандидати Front
+- `all_stressed_forms` — усі знайдені форми з наголосом (для ручного вибору)
+- `url` — посилання для перевірки
 
 ### 3. ПОВТОРНА перевірка (критично!)
-Перед показом таблиці зроби **другий** `WebFetch` для кожного слова (або на ту ж сторінку, або на paradigmă/conjugare) і звір:
-- Форма множини/дієвідміни співпадає
-- Наголос падає на ту саму голосну
-- Рід/артикль правильні
 
-Якщо знайшов розбіжність — перепиши. Якщо не можеш точно визначити наголос — познач `[?]` у таблиці й скажи користувачеві.
+Викликай скрипт **двічі** з тими самими словами. Порівняй:
+- `stressed_singular`
+- `stressed_plural`
+- `pos` / `gender`
 
-### 4. Сформуй Front за шаблоном
+Якщо другий виклик дає інше — щось нестабільно; повідом користувача і покажи обидва варіанти.
 
-Наголос — тег `<u>літера</u>` (ЗАВЖДИ, один раз на слово; для форм у дужках — теж додати наголос окремо).
+Якщо все збігається — переходимо далі.
 
-| Частина мови | Шаблон | Приклад |
-|---|---|---|
-| Іменник | `{un\|o} {слово} ({doi\|două} {мн})` | `o fo<u>a</u>rfecă (două fo<u>a</u>rfeci)` |
-| Іменник з контекстом | `… de {контекст}` у кінці | `o fo<u>a</u>rfecă (două fo<u>a</u>rfeci) de manichiură` |
-| Дієслово | `a {інфінітив}` | `a alerg<u>a</u>` |
-| Прикметник | слово (опц. з варіантами) | `putern<u>i</u>c` |
-| Інше (adv, interj) | саме слово | `însor<u>i</u>t!` |
+```bash
+python3 scripts/dex_lookup.py foarfecă > /tmp/dex1.json
+python3 scripts/dex_lookup.py foarfecă > /tmp/dex2.json
+diff /tmp/dex1.json /tmp/dex2.json  # має бути порожньо
+```
 
-Односкладові або з єдиною голосною — без `<u>`.
+### 4. Сформуй Front
+
+Використовуй `candidate_fronts[0]` як базу. За потреби уточни контекст:
+
+| Ситуація | Що робити |
+|---|---|
+| Іменник загального вжитку | Брати `candidate_fronts[0]` як є |
+| Іменник у конкретному контексті | Додати ` de {контекст}` у кінці: `o fo<u>a</u>rfecă (două fo<u>a</u>rfeci) de manichiură` |
+| Дієслово | `a {інфінітив}` — уже так в `candidate_fronts[0]` |
+| Прикметник | Основна форма; можна додати варіанти роду якщо релевантно |
+| `pos=null` або `candidate_fronts` порожній | Вибрати вручну з `all_stressed_forms`, повідомити користувача |
+
+**Односкладові** слова або слова з однією голосною — без `<u>` (скрипт все одно не поверне таких).
 
 ### 5. Back (українською)
+
 - Основний переклад.
 - Додаткові значення через кому: `бігти, біжати`.
-- Пояснення/контекст — у `<br>(…)` або `(…)` в кінці: напр. `спека<br>(коли влітку у школярів)`.
-- Якщо слово має кілька сенсів і хочеш уточнити → `<br>` + коротке уточнення.
+- Пояснення/контекст — `<br>(…)` або `(…)` в кінці: `спека<br>(коли влітку у школярів)`.
 
 ### 6. Показ таблиці (ПЕРЕД додаванням)
 
-Покажи користувачеві:
-
-```
-| # | Front (ром) | Back (укр) | Частина мови |
-|---|---|---|---|
-| 1 | o fo<u>a</u>rfecă (două fo<u>a</u>rfeci) de manichiură | манікюрні ножиці | іменник, ж. р. |
+```markdown
+| # | Front (ром) | Back (укр) | Частина мови | DEX |
+|---|---|---|---|---|
+| 1 | o fo<u>a</u>rfecă (două fo<u>a</u>rfeci) de manichiură | манікюрні ножиці | іменник, ж.р. | [посилання](https://dexonline.ro/definitie/foarfec%C4%83) |
 ```
 
-Скажи: "Дай відмашку — додаю."
+Скажи: **"Дай відмашку — додаю."**
 
 ### 7. Чекай підтвердження
+
 Користувач може:
 - Підтвердити ("ок" / "додавай" / "так") → крок 8
 - Виправити → перероби й покажи оновлену таблицю
 - Скасувати → зупинись
 
-НІКОЛИ не додавай без явного підтвердження.
+**НІКОЛИ** не додавай без явного підтвердження.
 
 ### 8. Додавання в Anki
-
-Працюй з кореня проєкту `/Users/taxistsamael/claude-projects/limba-româna`.
 
 ```bash
 # 8a. Бекап (обов'язково!)
 ./scripts/backup.sh "before-<короткий-опис>"
 
-# 8b. Зберегти JSON із картками у tmp
+# 8b. Зберегти JSON із картками
 cat > /tmp/anki_batch.json <<'EOF'
 [
   {"front": "o fo<u>a</u>rfecă (două fo<u>a</u>rfeci) de manichiură", "back": "манікюрні ножиці"}
@@ -97,11 +117,11 @@ EOF
 ./scripts/add_notes.sh /tmp/anki_batch.json
 ```
 
-Перевір вихід: має бути `Додано: N/N`. Якщо 0 — перевір, чи не дубль.
+Перевір вихід: `Додано: N/N`. Якщо `0/N` — перевір, чи не дубль.
 
 ### 9. Логування історії
 
-Додай у `added-words.md` новий розділ. Формат:
+Додай у [added-words.md](../../../added-words.md) новий розділ. Формат:
 
 ```markdown
 ## 2026-04-17 14:30
@@ -109,7 +129,7 @@ EOF
 - `o fo<u>a</u>rfecă (două fo<u>a</u>rfeci) de manichiură` → манікюрні ножиці
 ```
 
-Дата — завжди у UTC+локальному часі (`date +"%Y-%m-%d %H:%M"`). Групуй за датою, якщо той же день.
+Дата через `date +"%Y-%m-%d %H:%M"`. Групуй за датою, якщо той же день.
 
 ### 10. Git-коміт
 
@@ -119,13 +139,23 @@ git add added-words.md
 git commit -m "Add: <слово1>, <слово2>, …"
 ```
 
-.apkg файли **не комітяться** (див. .gitignore).
+`.apkg` файли **не комітяться** (див. `.gitignore`).
 
 ## Типові пастки
 
 - **Дубль**: AnkiConnect поверне `null` для існуючого слова. Повідом користувача, не падай.
-- **Артикль при іменнику**: `un` для ч.р., `o` для ж.р. Перевір рід на dexonline.
-- **Форма множини** для іменника: завжди в форматі `{doi|două} {мн}` — `doi` для ч.р., `două` для ж./с.р.
-- **Наголос у множині теж показуй**: `o fo<u>a</u>rfecă (două fo<u>a</u>rfeci)` — два `<u>`.
-- **Румунські діакритики**: `ă ș ț î â` — копіюй з dexonline, не пиши латиницею.
+- **Артикль при іменнику**: `un` для ч.р./с.р., `o` для ж.р. Скрипт робить це автоматично.
+- **Числівник у мн.**: `doi` для ч.р., `două` для ж./с.р. Теж автоматично.
+- **Наголос у множині теж показуй** (скрипт вже це робить): `o fo<u>a</u>rfecă (două fo<u>a</u>rfeci)`.
+- **Румунські діакритики**: `ă ș ț î â` — копіюй з dexonline (скрипт повертає правильно).
 - **HTML-екранування**: не використовуй `&lt;` — Anki приймає сирий HTML (`<u>`, `<br>`).
+- **Односкладові слова**: без `<u>` (скрипт іноді поверне без — якщо тільки одна голосна).
+
+## Швидка перевірка інфраструктури
+
+```bash
+# AnkiConnect живий?
+curl -s -X POST http://127.0.0.1:8765 -d '{"action":"version","version":6}'
+# Парсер працює?
+python3 scripts/dex_lookup.py timp
+```
