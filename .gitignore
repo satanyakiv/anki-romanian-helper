@@ -1,0 +1,10 @@
+# Anki deck файли великі — в git не тримаємо, бекапимо лише локально
+*.apkg
+backups/*.apkg
+
+# macOS
+.DS_Store
+
+# Тимчасові
+*.tmp
+*.log
