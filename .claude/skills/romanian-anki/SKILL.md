@@ -7,7 +7,7 @@ description: Use whenever the user sends Romanian or Ukrainian words to add to t
 
 Формат картки і project-level факти — в [../../../CLAUDE.md](../../../CLAUDE.md). Цей скіл — про **як** виконати додавання.
 
-## Два залізних правила
+## Три залізних правила
 
 1. **Не WebFetch для dexonline.** Він обробляє сторінку маленькою моделлю, яка губить `<span class="tonic-accent">` і дає невірний наголос. Завжди `scripts/dex_lookup.py`.
 
@@ -16,6 +16,8 @@ description: Use whenever the user sends Romanian or Ukrainian words to add to t
    ./scripts/run_tests.sh
    ```
    Не OK — **зупинись**. Діагностика: (a) який `test_*` упав, (b) `./tests/fixtures/refresh.sh <слово>` і звіряння HTML з парсером, (c) фіксити парсер + додати тест на зламаний case. Без зеленого — не парсити, не додавати.
+
+3. **НІКОЛИ не видаляй нотатки без явного дозволу.** Колода синкається на кілька девайсів; видалення на одному не гарантовано пошириться (інший девайс, що не синкався з моменту видалення, поверне нотатку назад при наступному sync). Замість видалення — **suspend** (action `suspend` через AnkiConnect, або через `cardsInfo` → `suspend` cards by id). Suspend синкається коректно. Дублі і непотрібні картки → suspend, не delete. Дозвіл на delete — тільки явним «можеш видалити», не загальним «розберись».
 
 ## Пайплайн
 
