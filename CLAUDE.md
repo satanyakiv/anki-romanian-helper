@@ -6,7 +6,7 @@
 
 - **Anki Desktop** (macOS, `/Applications/Anki.app`) з плагіном **AnkiConnect** на `http://127.0.0.1:8765`
 - Anki-профіль: `User 1` (`~/Library/Application Support/Anki2/User 1/`)
-- Колода: `Limba românǎ` (~1200+ нотаток)
+- **Колода за замовчанням:** `Limba românǎ` (зверни увагу: `ǎ` — caron U+01CE, не breve `ă` U+0103) — ~1200+ нотаток. Усі картки додаються сюди; іншу колоду не використовуй без явного запиту. Жорстко зашита у `scripts/add_notes.sh:11`.
 - Модель нотатки: `Basic (and reversed card)` — дві картки в обидва боки (Front↔Back)
 - Довідник наголосів і форм: **dexonline.ro** (обов'язково парсити звідти)
 
