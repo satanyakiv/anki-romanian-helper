@@ -62,3 +62,7 @@
 - `ap<u>a</u>să în caz de inc<u>e</u>ndiu` → натискай у разі пожежі
 
 **Дублі (вже були в колоді, не додавалися):** `și așa mai departe`, `prea mult timp liber`, `nu prea mult timp liber`, `a vorbi`, `a discuta`, `a sta în picioare`, `a sta jos`, `demult`, `a fuma`, `a dansa`, `a schia`, `a închiria`.
+
+## 2026-04-19 20:52
+
+- `ce să schimb<u>ă</u>?` → що змінюється? — *додано за просьбою користувача в формі з `să` (поряд із попередньою `ce se schimbă?` — потенційно треба прибрати одну з них)*
