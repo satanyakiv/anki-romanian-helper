@@ -8,7 +8,7 @@ Hand this to Claude Code on a fresh machine and it'll wire up the project end-to
 2. Make sure [Anki](https://apps.ankiweb.net/) is installed AND running, with the [AnkiConnect](https://ankiweb.net/shared/info/2055492159) add-on (code `2055492159`).
 3. Clone this repo:
    ```bash
-   git clone https://github.com/<owner>/anki-romanian-helper.git
+   git clone https://github.com/satanyakiv/anki-romanian-helper.git
    cd anki-romanian-helper
    ```
 4. Open Claude Code in that directory:
