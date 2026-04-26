@@ -247,10 +247,13 @@ def parse_html(html: str, word: str, url: str = "") -> Lookup:
             return _empty_lookup(word, url, f"not found: {marker!r}")
 
     pos, gender = detect_pos(html)
+    # Інфінітивна частка "a " не входить у форми DEX і ламає root-матчинг:
+    # для "a găti" root був би "agăt" і збігався з "agăta" (вішати) замість "găti".
+    word_lookup = word[2:] if word.lower().startswith("a ") else word
     # Корінь для пошуку форм — перші ~4 літери без діакритик у нижньому
-    root = re.sub(r'[^a-zăâîșț]', '', word.lower())[:4]
+    root = re.sub(r'[^a-zăâîșț]', '', word_lookup.lower())[:4]
     tokens = extract_stressed_tokens(html, root)
-    singular, plural = pick_forms(html, tokens, word)
+    singular, plural = pick_forms(html, tokens, word_lookup)
     # Для дієслів / прислівників / і т.п. множина з головки — це не "plural noun",
     # а форми інфлексії. У front-шаблон воно не входить.
     if pos in {"verb", "adverb", "interjecție", "prepoziție", "conjuncție", "pronume"}:

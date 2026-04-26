@@ -12,7 +12,9 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
+import unicodedata
 import unittest
 from pathlib import Path
 
@@ -32,6 +34,14 @@ from scripts.dex_lookup import (  # noqa: E402
 )
 
 FIXTURES = ROOT / "tests" / "fixtures"
+
+
+def _slugify(s: str) -> str:
+    """`a găti` → `a_gati`. Безпечне ім'я методу для unittest."""
+    nf = unicodedata.normalize("NFKD", s)
+    ascii_only = "".join(c for c in nf if not unicodedata.combining(c))
+    ascii_only = ascii_only.replace("ș", "s").replace("ț", "t")
+    return re.sub(r"[^A-Za-z0-9]+", "_", ascii_only).strip("_")
 
 
 def load_fixture(name: str) -> str:
@@ -217,7 +227,7 @@ class TestParseHtmlFull(unittest.TestCase):
     def _make_test(word: str):  # noqa: N805
         def _t(self):
             self._check(word, self.expected[word])
-        _t.__name__ = f"test_{word}"
+        _t.__name__ = f"test_{_slugify(word)}"
         return _t
 
 
@@ -231,7 +241,7 @@ for _word, _spec in _expected_preload.items():
         continue
     setattr(
         TestParseHtmlFull,
-        f"test_{_word}",
+        f"test_{_slugify(_word)}",
         TestParseHtmlFull._make_test(_word),
     )
 

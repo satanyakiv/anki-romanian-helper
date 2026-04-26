@@ -15,6 +15,7 @@ zbor
 # --- дієслова ---
 alerga
 sunt
+găti
 
 # --- прикметники ---
 puternic

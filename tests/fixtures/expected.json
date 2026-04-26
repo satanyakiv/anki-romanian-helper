@@ -84,6 +84,17 @@
     "candidate_front_0": "a alerg<u>a</u>"
   },
 
+  "_comment_a_gati": "Regression: 'a găti' раніше резолвилось у 'a agăta' (вішати) бо root з префіксом 'a ' давав 'agăt' і матчив agăta замість găti. Парсер має нормалізувати 'a <verb>' → '<verb>' перед пошуком root.",
+  "a găti": {
+    "fixture": "gati.html",
+    "pos": "verb",
+    "gender": null,
+    "article": null,
+    "stressed_singular": "găt<u>i</u>",
+    "stressed_plural": null,
+    "candidate_front_0": "a găt<u>i</u>"
+  },
+
   "puternic": {
     "fixture": "puternic.html",
     "pos": "adjectiv",
