@@ -8,9 +8,11 @@
 set -euo pipefail
 
 INPUT="${1:?Передай шлях до JSON-файлу зі словами}"
-DECK_NAME="Limba românǎ"
-MODEL_NAME="Basic (and reversed card)"
-ANKI_URL="http://127.0.0.1:8765"
+# Default — назва колоди в основного користувача (caron ǎ).
+# Override через env var: `ANKI_DECK_NAME="My Deck" ./scripts/add_notes.sh ...`
+DECK_NAME="${ANKI_DECK_NAME:-Limba românǎ}"
+MODEL_NAME="${ANKI_MODEL_NAME:-Basic (and reversed card)}"
+ANKI_URL="${ANKI_CONNECT_URL:-http://127.0.0.1:8765}"
 
 if [[ ! -f "${INPUT}" ]]; then
   echo "ERROR: файл не знайдено: ${INPUT}" >&2

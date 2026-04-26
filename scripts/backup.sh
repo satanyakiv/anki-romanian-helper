@@ -7,8 +7,10 @@ set -euo pipefail
 
 PROJECT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 BACKUP_DIR="${PROJECT_DIR}/backups"
-DECK_NAME="Limba românǎ"
-ANKI_URL="http://127.0.0.1:8765"
+# Default — назва колоди в основного користувача (caron ǎ).
+# Override через env var: `ANKI_DECK_NAME="My Deck" ./scripts/backup.sh`
+DECK_NAME="${ANKI_DECK_NAME:-Limba românǎ}"
+ANKI_URL="${ANKI_CONNECT_URL:-http://127.0.0.1:8765}"
 
 TS="$(date +%Y-%m-%d_%H-%M-%S)"
 LABEL="${1:-}"

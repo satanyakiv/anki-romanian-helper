@@ -102,7 +102,7 @@ diff /tmp/dex1.json /tmp/dex2.json  # має бути порожньо
 ### 10. Git-коміт
 
 ```bash
-cd "/Users/taxistsamael/claude-projects/limba-româna"
+cd "$(git rev-parse --show-toplevel)"
 git add added-words.md
 git commit -m "Add: <слово1>, <слово2>, …"
 ```
